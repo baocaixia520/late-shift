@@ -184,25 +184,57 @@
     run();
   }
 
-  /* ---------- newsletter forms ---------- */
+  /* ---------- newsletter forms (FormSubmit.co AJAX) ---------- */
   Array.prototype.forEach.call(document.querySelectorAll('form[data-signup]'), function (form) {
     form.addEventListener('submit', function (e) {
       e.preventDefault();
       var input = form.querySelector('input[type="email"]');
       var note = form.querySelector('.form-note');
+      var endpoint = form.getAttribute('data-endpoint') || '';
       var value = (input.value || '').trim();
       var valid = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(value);
+      var setNote = function (msg, cls) {
+        if (!note) return;
+        note.textContent = msg;
+        note.className = 'form-note' + (cls ? ' ' + cls : '');
+      };
       if (!valid) {
-        if (note) { note.textContent = 'That address does not look complete — check the spelling.'; note.className = 'form-note is-error'; }
+        setNote('That address does not look complete — check the spelling.', 'is-error');
         input.focus();
         return;
       }
-      if (note) {
-        note.textContent = 'Demo build: no mailing list is connected yet. Wire this form to your email provider in assets/js/site.js.';
-        note.className = 'form-note is-ok';
+      if (!endpoint) {
+        setNote('Subscription is not configured yet. Please try again later.', 'is-error');
+        return;
       }
-      toast('Form works — connect your email provider to collect addresses.');
-      input.value = '';
+      var btn = form.querySelector('button[type="submit"]');
+      if (btn) { btn.disabled = true; }
+      setNote('Subscribing…');
+
+      var data = new FormData(form);
+      data.set('email', value);
+      fetch(endpoint, {
+        method: 'POST',
+        body: data,
+        headers: { 'Accept': 'application/json' },
+        credentials: 'omit'
+      }).then(function (resp) {
+        if (!resp.ok) { throw new Error('HTTP ' + resp.status); }
+        return resp.json();
+      }).then(function (result) {
+        if (result && result.success) {
+          setNote('Subscribed — welcome aboard!', 'is-ok');
+          toast('You are on the list. Thanks for subscribing.');
+          input.value = '';
+        } else {
+          setNote('Something went wrong. Please try again.', 'is-error');
+        }
+      }).catch(function () {
+        setNote('Could not subscribe right now. Please try again later.', 'is-error');
+        toast('Subscription failed — please try again.');
+      }).then(function () {
+        if (btn) { btn.disabled = false; }
+      });
     });
   });
 

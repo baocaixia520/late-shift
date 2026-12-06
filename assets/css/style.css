@@ -1434,6 +1434,11 @@ p:last-child { margin-bottom: 0; }
   padding: 11px 12px;
 }
 .ft-sub-form input::placeholder { color: #9a9ea6; }
+.ft-sub-form input.ft-sub-hp {
+  position: absolute; left: -9999px; width: 1px; height: 1px;
+  opacity: 0; pointer-events: none;
+}
+.ft-sub-form .form-note { margin: 2px 0 0; min-height: 14px; }
 .ft-sub-form button {
   width: 100%;
   background: var(--accent);
